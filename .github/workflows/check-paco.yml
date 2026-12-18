@@ -1,0 +1,31 @@
+name: Check Paco
+
+on:
+  push:
+    branches: [main]
+    paths: [Casks/paco.rb, .github/workflows/check-paco.yml]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - name: Install from the public tap
+        run: brew install --cask kiokuteam/tap/paco
+      - name: Check the app identity and version
+        run: |
+          app=/Applications/Paco.app
+          plist="$app/Contents/Info.plist"
+          codesign --verify --deep --strict -R='anchor apple generic and identifier "jp.kiok.paco" and certificate leaf[subject.OU] = "564X7RU5D4"' "$app"
+          version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+          build=$(plutil -extract CFBundleVersion raw "$plist")
+          brew list --cask --versions paco | grep -Fx "paco $version,$build"
+      - name: Uninstall
+        run: |
+          brew uninstall --cask paco
+          test ! -e /Applications/Paco.app

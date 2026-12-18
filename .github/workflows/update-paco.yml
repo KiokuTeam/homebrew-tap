@@ -1,0 +1,40 @@
+name: Update Paco
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: update-paco
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Verify the signed feed and sync the cask
+        id: sync
+        run: |
+          /usr/bin/python3 .github/scripts/update_paco.py
+          if git diff --quiet -- Casks/paco.rb; then exit 0; fi
+          version=$(awk -F'"' '/^  version / { print $2 }' Casks/paco.rb)
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update Paco to $version" -- Casks/paco.rb
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/check-paco.yml
