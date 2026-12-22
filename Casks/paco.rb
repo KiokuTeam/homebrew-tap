@@ -1,6 +1,6 @@
 cask "paco" do
-  version "1.1.2,19"
-  sha256 "72088ad86c7fdce5a26396b1235faf935efc1c4a17efbc94f08093d82c822df4"
+  version "1.1.3,20"
+  sha256 "5662693551004f2de50da420d94d21856d23a18774291d345602105aba21b45f"
 
   url "https://paco-assets.kiok.jp/releases/Paco-#{version.csv.first}-#{version.csv.second}.dmg"
   name "Paco"
